@@ -8,12 +8,12 @@ import com.inmaytide.orbit.authorization.oauth2.service.LoginAuthenticationToken
 import com.inmaytide.orbit.authorization.oauth2.service.RedisOAuth2AuthorizationService;
 import com.inmaytide.orbit.authorization.oauth2.token.OrbitOAuth2TokenClaimsCustomizer;
 import com.inmaytide.orbit.authorization.service.CaptchaService;
-import com.inmaytide.orbit.authorization.service.TenantStatusService;
 import com.inmaytide.orbit.authorization.service.UserActivityService;
 import com.inmaytide.orbit.authorization.service.UserService;
+import com.inmaytide.orbit.authorization.service.impl.TenantStatusServiceImpl;
 import com.inmaytide.orbit.framework.security.ProblemDetailsAccessDeniedHandler;
 import com.inmaytide.orbit.framework.security.ProblemDetailsAuthenticationEntryPoint;
-import com.inmaytide.orbit.framework.security.SecurityProperties;
+import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
 import com.inmaytide.orbit.framework.security.domain.AuthorizationClient;
 import com.inmaytide.orbit.framework.security.domain.AuthorizationProperties;
 import com.inmaytide.orbit.framework.security.domain.Robot;
@@ -90,7 +90,7 @@ public class AuthorizationServerConfiguration {
                                                        PasswordEncoder passwordEncoder,
                                                        SecurityProperties properties,
                                                        RedisOAuth2AuthorizationService authorizationService,
-                                                       TenantStatusService tenantStatusService,
+                                                       TenantStatusServiceImpl tenantStatusService,
                                                        CaptchaService captchaService) {
         UsernamePasswordAuthenticationProvider provider = new UsernamePasswordAuthenticationProvider(
                 userService, passwordEncoder, properties, authorizationService, tenantStatusService, captchaService);
@@ -108,25 +108,20 @@ public class AuthorizationServerConfiguration {
                                                                       LoginAuthenticationTokenService tokenService,
                                                                       SecurityContextRepository securityContextRepository,
                                                                       UserActivityService userActivityService,
-                                                                      TenantStatusService tenantStatusService,
-                                                                      ObjectMapper objectMapper) throws Exception {
+                                                                      TenantStatusServiceImpl tenantStatusService,
+                                                                      ObjectMapper objectMapper) {
         final OAuth2AuthorizationServerConfigurer authorizationServerConfigurer = new OAuth2AuthorizationServerConfigurer();
         final ProblemDetailsAuthenticationEntryPoint authenticationErrorHandler = new ProblemDetailsAuthenticationEntryPoint(objectMapper);
         final ProblemDetailsAccessDeniedHandler accessDeniedHandler = new ProblemDetailsAccessDeniedHandler(objectMapper);
         http.with(authorizationServerConfigurer, c -> {
             c.clientAuthentication(endpoint -> endpoint.errorResponseHandler(authenticationErrorHandler));
             c.tokenEndpoint(endpoint -> endpoint.errorResponseHandler(authenticationErrorHandler));
-            c.tokenIntrospectionEndpoint(endpoint -> {
-                endpoint.introspectionResponseHandler(new CustomizedOAuth2TokenIntrospectionAuthenticationSuccessHandler(userActivityService, tenantStatusService));
-            });
+            c.tokenIntrospectionEndpoint(endpoint -> endpoint.introspectionResponseHandler(new CustomizedOAuth2TokenIntrospectionAuthenticationSuccessHandler(userActivityService, tenantStatusService)));
         });
         http.securityMatcher(authorizationServerConfigurer.getEndpointsMatcher());
-        http.authorizeHttpRequests(authorize -> {
-            authorize.anyRequest().authenticated();
-        });
+        http.authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated());
         http.exceptionHandling(exceptions -> exceptions
-                .authenticationEntryPoint(new LoginPageRedirectingAuthenticationEntryPoint(
-                        authorizationProperties.getLoginPageUri(), authenticationErrorHandler))
+                .authenticationEntryPoint(new LoginPageRedirectingAuthenticationEntryPoint(authorizationProperties.getLoginPageUri(), authenticationErrorHandler))
                 .accessDeniedHandler(accessDeniedHandler));
         http.csrf(AbstractHttpConfigurer::disable);
         http.formLogin(AbstractHttpConfigurer::disable);

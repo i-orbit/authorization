@@ -3,8 +3,8 @@ package com.inmaytide.orbit.authorization.oauth2.authentication;
 import com.inmaytide.orbit.authorization.domain.LoginRequest;
 import com.inmaytide.orbit.authorization.oauth2.service.LoginAuthenticationTokenService;
 import com.inmaytide.orbit.framework.core.utils.JsonUtils;
-import com.inmaytide.orbit.framework.security.SecurityProperties;
-import com.inmaytide.orbit.framework.security.domain.SecurityErrorCode;
+import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
+import com.inmaytide.orbit.framework.security.configuration.SecurityErrorCode;
 import jakarta.annotation.Nonnull;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -79,14 +79,12 @@ public class CustomizedUsernamePasswordAuthenticationFilter extends AbstractAuth
             loginAuthentication.getAdditionalParameters().remove(UsernamePasswordAuthenticationToken.PARAMETER_NAME_CAPTCHA_X);
             try {
                 String sessionToken = tokenService.store(authentication);
-                response.addHeader(HttpHeaders.SET_COOKIE,
-                        LoginSessionCookie.create(request, sessionToken).toString());
+                response.addHeader(HttpHeaders.SET_COOKIE, LoginSessionCookie.create(request, sessionToken).toString());
                 response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                 response.setCharacterEncoding(StandardCharsets.UTF_8.name());
                 Map<String, Object> data = Map.of("authenticated", true);
                 response.getWriter().println(JsonUtils.toJSONString(data));
                 auditLogPublisher.success(request, authentication);
-
             } catch (RuntimeException e) {
                 auditLogPublisher.failure(request, SecurityErrorCode.AUTHENTICATION_SERVICE_UNAVAILABLE);
                 throw e;

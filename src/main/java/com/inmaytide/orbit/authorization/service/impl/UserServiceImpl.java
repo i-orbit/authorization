@@ -3,7 +3,7 @@ package com.inmaytide.orbit.authorization.service.impl;
 import com.inmaytide.orbit.authorization.domain.User;
 import com.inmaytide.orbit.authorization.repository.UserRepository;
 import com.inmaytide.orbit.authorization.service.UserService;
-import com.inmaytide.orbit.framework.security.SecurityProperties;
+import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;

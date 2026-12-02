@@ -9,7 +9,7 @@ import com.inmaytide.orbit.framework.log.OperationResult;
 import com.inmaytide.orbit.framework.log.OperationType;
 import com.inmaytide.orbit.framework.log.domain.OperationLogBuilder;
 import com.inmaytide.orbit.framework.log.domain.OperationLogDTO;
-import com.inmaytide.orbit.framework.security.domain.SecurityErrorCode;
+import com.inmaytide.orbit.framework.security.configuration.SecurityErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -64,9 +64,7 @@ public class LoginAuditLogPublisher {
     }
 
     OperationLogDTO buildSuccessLog(HttpServletRequest request, Authentication authentication) {
-        String userId = authentication.getPrincipal() == null
-                ? null
-                : authentication.getPrincipal().toString();
+        String userId = authentication.getPrincipal() == null ? null : authentication.getPrincipal().toString();
         String tenantId = getAdditionalParameter(authentication, PARAMETER_NAME_TENANT_ID);
 
         AuthenticatedUser user = null;
@@ -82,22 +80,10 @@ public class LoginAuditLogPublisher {
     OperationLogDTO buildFailureLog(HttpServletRequest request, SecurityErrorCode errorCode) {
         AttemptedUser attemptedUser = findAttemptedUser(request);
         String errorDescription = errorCode.getCode() + ", " + errorCode.getDescription();
-        return buildLog(
-                request,
-                attemptedUser.authenticatedUser(),
-                attemptedUser.userId(),
-                OperationResult.FAILURE,
-                OPERATION_FAILURE,
-                errorDescription
-        );
+        return buildLog(request, attemptedUser.authenticatedUser(), attemptedUser.userId(), OperationResult.FAILURE, OPERATION_FAILURE, errorDescription);
     }
 
-    private OperationLogDTO buildLog(HttpServletRequest request,
-                                     AuthenticatedUser user,
-                                     String resourceId,
-                                     OperationResult result,
-                                     String operation,
-                                     String errorDescription) {
+    private OperationLogDTO buildLog(HttpServletRequest request, AuthenticatedUser user, String resourceId, OperationResult result, String operation, String errorDescription) {
         return OperationLogBuilder.startAt(resolveStartAt(request))
                 .httpServletRequest(request)
                 .authenticatedUser(user)
@@ -134,12 +120,9 @@ public class LoginAuditLogPublisher {
 
     private Map<String, Object> sanitizedLoginRequest(HttpServletRequest request) {
         Map<String, Object> body = new LinkedHashMap<>();
-        putIfPresent(body, "username",
-                request.getAttribute(CustomizedUsernamePasswordAuthenticationFilter.LOGIN_USERNAME_ATTRIBUTE));
-        putIfPresent(body, "platform",
-                request.getAttribute(CustomizedUsernamePasswordAuthenticationFilter.LOGIN_PLATFORM_ATTRIBUTE));
-        putIfPresent(body, "forcedReplacement",
-                request.getAttribute(CustomizedUsernamePasswordAuthenticationFilter.LOGIN_FORCED_REPLACEMENT_ATTRIBUTE));
+        putIfPresent(body, "username", request.getAttribute(CustomizedUsernamePasswordAuthenticationFilter.LOGIN_USERNAME_ATTRIBUTE));
+        putIfPresent(body, "platform", request.getAttribute(CustomizedUsernamePasswordAuthenticationFilter.LOGIN_PLATFORM_ATTRIBUTE));
+        putIfPresent(body, "forcedReplacement", request.getAttribute(CustomizedUsernamePasswordAuthenticationFilter.LOGIN_FORCED_REPLACEMENT_ATTRIBUTE));
         return body;
     }
 
@@ -162,13 +145,11 @@ public class LoginAuditLogPublisher {
     private void publish(OperationLogDTO operationLog) {
         try {
             String message = objectMapper.writeValueAsString(operationLog);
-            Thread.ofVirtual().start(() -> kafkaProducer
-                    .send(Constants.KAFKA_TOPIC_OPERATION_LOG, message)
-                    .whenComplete((result, ex) -> {
-                        if (ex != null) {
-                            log.error("Failed to publish login audit log", ex);
-                        }
-                    }));
+            Thread.ofVirtual().start(() -> kafkaProducer.send(Constants.KAFKA_TOPIC_OPERATION_LOG, message).whenComplete((result, ex) -> {
+                if (ex != null) {
+                    log.error("Failed to publish login audit log", ex);
+                }
+            }));
         } catch (RuntimeException e) {
             log.error("Failed to prepare login audit log", e);
         }

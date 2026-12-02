@@ -1,8 +1,8 @@
 package com.inmaytide.orbit.authorization.oauth2.service;
 
-import com.inmaytide.orbit.framework.security.SecurityProperties;
-import com.inmaytide.orbit.framework.security.domain.AuthorizationProperties;
+import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
 import jakarta.annotation.Nonnull;
+import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -24,13 +24,13 @@ import java.util.Base64;
  * @author inmaytide
  * @since 2026/11/20
  */
+@Getter
 @Component
 public class LoginAuthenticationTokenService {
 
     private static final String REDIS_KEY_PREFIX = "orbit:authentication:";
 
-    private static final StringKeyGenerator TOKEN_GENERATOR =
-            new Base64StringKeyGenerator(Base64.getUrlEncoder().withoutPadding(), 32);
+    private static final StringKeyGenerator TOKEN_GENERATOR = new Base64StringKeyGenerator(Base64.getUrlEncoder().withoutPadding(), 32);
 
     private final RedisTemplate<String, Authentication> redisTemplate;
 
@@ -71,16 +71,11 @@ public class LoginAuthenticationTokenService {
         redisTemplate.delete(buildCacheKey(token));
     }
 
-    public Duration getValidity() {
-        return validity;
-    }
-
     private static String buildCacheKey(String token) {
         return REDIS_KEY_PREFIX + token;
     }
 
-    private static RedisTemplate<String, Authentication> createRedisTemplate(
-            RedisConnectionFactory connectionFactory) {
+    private static RedisTemplate<String, Authentication> createRedisTemplate(RedisConnectionFactory connectionFactory) {
         RedisTemplate<String, Authentication> template = new RedisTemplate<>();
         template.setConnectionFactory(connectionFactory);
         template.setKeySerializer(StringRedisSerializer.UTF_8);

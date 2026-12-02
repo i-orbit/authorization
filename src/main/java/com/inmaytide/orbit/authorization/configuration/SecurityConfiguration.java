@@ -1,12 +1,12 @@
 package com.inmaytide.orbit.authorization.configuration;
 
 import com.inmaytide.orbit.authorization.oauth2.authentication.CustomizedUsernamePasswordAuthenticationFilter;
-import com.inmaytide.orbit.authorization.oauth2.authentication.LoginAuthenticationTokenFilter;
 import com.inmaytide.orbit.authorization.oauth2.authentication.LoginAuditLogPublisher;
+import com.inmaytide.orbit.authorization.oauth2.authentication.LoginAuthenticationTokenFilter;
 import com.inmaytide.orbit.authorization.oauth2.service.LoginAuthenticationTokenService;
 import com.inmaytide.orbit.framework.security.ProblemDetailsAccessDeniedHandler;
 import com.inmaytide.orbit.framework.security.ProblemDetailsAuthenticationEntryPoint;
-import com.inmaytide.orbit.framework.security.SecurityProperties;
+import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
@@ -38,15 +38,15 @@ public class SecurityConfiguration {
                                                    ObjectMapper objectMapper,
                                                    LoginAuthenticationTokenService tokenService,
                                                    SecurityProperties properties,
-                                                   LoginAuditLogPublisher auditLogPublisher) throws Exception {
-        return http.authorizeHttpRequests(authorize -> {
-                            authorize
-                                    .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                                    .requestMatchers(HttpMethod.POST, "/login").permitAll()
-                                    .requestMatchers(HttpMethod.POST, "/logout").permitAll()
-                                    .requestMatchers(HttpMethod.GET, "/captcha").permitAll()
-                                    .anyRequest().authenticated();
-                        }
+                                                   LoginAuditLogPublisher auditLogPublisher) {
+        return http.authorizeHttpRequests(authorize ->
+                        authorize
+                                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/login").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/logout").permitAll()
+                                .requestMatchers(HttpMethod.GET, "/captcha").permitAll()
+                                .anyRequest().authenticated()
+
                 )
                 .addFilterAt(new CustomizedUsernamePasswordAuthenticationFilter(authenticationManager, securityContextRepository, tokenService, properties, objectMapper, auditLogPublisher), UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(new LoginAuthenticationTokenFilter(tokenService), SecurityContextHolderFilter.class)
@@ -55,9 +55,11 @@ public class SecurityConfiguration {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .csrf(AbstractHttpConfigurer::disable)
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(new ProblemDetailsAuthenticationEntryPoint(objectMapper))
-                        .accessDeniedHandler(new ProblemDetailsAccessDeniedHandler(objectMapper)))
+                .exceptionHandling(exceptions ->
+                        exceptions
+                                .authenticationEntryPoint(new ProblemDetailsAuthenticationEntryPoint(objectMapper))
+                                .accessDeniedHandler(new ProblemDetailsAccessDeniedHandler(objectMapper))
+                )
                 .build();
     }
 

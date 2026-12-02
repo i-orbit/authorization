@@ -4,12 +4,12 @@ import com.inmaytide.orbit.authorization.domain.LoginRequest;
 import com.inmaytide.orbit.authorization.domain.User;
 import com.inmaytide.orbit.authorization.oauth2.service.RedisOAuth2AuthorizationService;
 import com.inmaytide.orbit.authorization.service.CaptchaService;
-import com.inmaytide.orbit.authorization.service.TenantStatusService;
+import com.inmaytide.orbit.authorization.service.impl.TenantStatusServiceImpl;
 import com.inmaytide.orbit.authorization.service.UserService;
 import com.inmaytide.orbit.framework.core.enums.ClientPlatform;
 import com.inmaytide.orbit.framework.core.enums.UserStatus;
 import com.inmaytide.orbit.framework.core.utils.CodecUtils;
-import com.inmaytide.orbit.framework.security.SecurityProperties;
+import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +34,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -58,7 +59,7 @@ class UsernamePasswordAuthenticationProviderTests {
     private RedisOAuth2AuthorizationService authorizationService;
 
     @Mock
-    private TenantStatusService tenantStatusService;
+    private TenantStatusServiceImpl tenantStatusService;
 
     @Mock
     private CaptchaService captchaService;
@@ -79,7 +80,7 @@ class UsernamePasswordAuthenticationProviderTests {
         user.setUsername("alice");
         user.setPassword(PASSWORD_HASH);
         user.setStatus(UserStatus.NORMAL);
-        lenient().when(captchaService.verify(nullable(String.class), nullable(Integer.class))).thenReturn(true);
+        lenient().when(captchaService.verify(nullable(String.class), nullable(Integer.class), anyBoolean())).thenReturn(true);
         lenient().when(userService.getByUsername("alice")).thenReturn(Optional.of(user));
         lenient().when(userService.getAuthorities(USER_ID)).thenReturn(List.of());
         lenient().when(passwordEncoder.matches("secret", PASSWORD_HASH)).thenReturn(true);
@@ -93,6 +94,7 @@ class UsernamePasswordAuthenticationProviderTests {
         assertThat(authentication.getPrincipal()).isEqualTo(USER_ID);
         assertThat(authentication.getCredentials()).isEqualTo(PASSWORD_HASH);
         verify(passwordEncoder).matches("secret", PASSWORD_HASH);
+        verify(captchaService).invalidate(nullable(String.class));
     }
 
     @Test
@@ -115,6 +117,7 @@ class UsernamePasswordAuthenticationProviderTests {
 
         assertThatThrownBy(() -> provider.authenticate(loginToken(false)))
                 .isInstanceOf(BadCredentialsException.class);
+        verify(captchaService).invalidate(nullable(String.class));
     }
 
     @Test
@@ -131,7 +134,7 @@ class UsernamePasswordAuthenticationProviderTests {
 
     @Test
     void rejectsLoginWhenCaptchaVerificationFailsBeforeLookingUpUser() {
-        when(captchaService.verify(nullable(String.class), nullable(Integer.class))).thenReturn(false);
+        when(captchaService.verify(nullable(String.class), nullable(Integer.class), anyBoolean())).thenReturn(false);
 
         assertThatThrownBy(() -> provider.authenticate(loginToken(false)))
                 .isInstanceOf(CaptchaVerificationException.class)
@@ -160,6 +163,7 @@ class UsernamePasswordAuthenticationProviderTests {
                 .hasMessage("User is already logged in elsewhere");
         verify(authorizationService, never()).remove(org.mockito.ArgumentMatchers.any());
         verify(authorizationService, never()).removeAndInvalidateSession(org.mockito.ArgumentMatchers.any());
+        verify(captchaService, never()).invalidate(nullable(String.class));
     }
 
     @Test

@@ -13,4 +13,5 @@ public class CaptchaVerificationException extends AuthenticationException {
     public CaptchaVerificationException(String message) {
         super(message);
     }
+
 }
