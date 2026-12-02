@@ -24,8 +24,9 @@ import java.util.UUID;
 /**
  * 基于随机噪点背景的滑块拼图验证码。
  *
- * <p>服务端随机生成缺口位置并写入 Redis（一次性、短有效期），前端只拿到背景图和拼图块，
- * 无法从响应中直接读出正确位置。</p>
+ * <p>
+ * 服务端随机生成缺口位置并写入 Redis（一次性、短有效期），前端只拿到背景图和拼图块，无法从响应中直接读出正确位置。
+ * </p>
  *
  * @author inmaytide
  * @since 2026/11/27
@@ -90,15 +91,13 @@ public class CaptchaServiceImpl implements CaptchaService {
     }
 
     @Override
-    public boolean verify(String id, Integer x) {
+    public boolean verify(String id, Integer x, boolean consume) {
         if (!StringUtils.hasText(id) || x == null) {
             log.debug("【验证码-校验】缺少验证码参数");
             return false;
         }
         String key = REDIS_KEY_PREFIX + id;
         String target = redisTemplate.opsForValue().get(key);
-        // 一次性使用：无论成功失败都删除，防止同一挑战被重复尝试
-        redisTemplate.delete(key);
         if (!StringUtils.hasText(target)) {
             log.debug("【验证码-校验】验证码不存在或已过期, {captchaId: {}}", id);
             return false;
@@ -109,10 +108,21 @@ public class CaptchaServiceImpl implements CaptchaService {
             if (!passed) {
                 log.debug("【验证码-校验】位置偏差过大, {captchaId: {}, offset: {}}", id, offset);
             }
+            if (consume || !passed) {
+                redisTemplate.delete(key);
+            }
             return passed;
         } catch (NumberFormatException e) {
+            redisTemplate.delete(key);
             log.warn("【验证码-校验】验证码数据格式错误, {captchaId: {}}", id);
             return false;
+        }
+    }
+
+    @Override
+    public void invalidate(String id) {
+        if (StringUtils.hasText(id)) {
+            redisTemplate.delete(REDIS_KEY_PREFIX + id);
         }
     }
 

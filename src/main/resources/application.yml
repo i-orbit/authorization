@@ -5,6 +5,9 @@ spring:
     name: authorization
   profiles:
     active: dev
+  threads:
+    virtual:
+      enabled: true
   cloud:
     compatibility-verifier:
       enabled: false

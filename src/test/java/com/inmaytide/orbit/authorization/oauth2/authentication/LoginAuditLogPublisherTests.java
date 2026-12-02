@@ -8,7 +8,7 @@ import com.inmaytide.orbit.framework.core.utils.ApplicationContextHolder;
 import com.inmaytide.orbit.framework.log.Constants;
 import com.inmaytide.orbit.framework.log.OperationResult;
 import com.inmaytide.orbit.framework.log.domain.OperationLogDTO;
-import com.inmaytide.orbit.framework.security.domain.SecurityErrorCode;
+import com.inmaytide.orbit.framework.security.configuration.SecurityErrorCode;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;

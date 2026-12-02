@@ -6,6 +6,7 @@ import com.inmaytide.orbit.authorization.oauth2.service.RedisOAuth2Authorization
 import jakarta.annotation.Nonnull;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Slf4j
 @RestController
+@RequiredArgsConstructor
 public class LogoutResource {
 
     private static final String BEARER_PREFIX = "Bearer ";
@@ -28,15 +30,8 @@ public class LogoutResource {
 
     private final LoginAuthenticationTokenService tokenService;
 
-    public LogoutResource(RedisOAuth2AuthorizationService authorizationService,
-                          LoginAuthenticationTokenService tokenService) {
-        this.authorizationService = authorizationService;
-        this.tokenService = tokenService;
-    }
-
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@Nonnull HttpServletRequest request,
-                                       @Nonnull HttpServletResponse response) {
+    public ResponseEntity<Void> logout(@Nonnull HttpServletRequest request, @Nonnull HttpServletResponse response) {
         String sessionToken = resolveSessionToken(request);
         if (sessionToken != null) {
             authorizationService.removeBySessionToken(sessionToken);

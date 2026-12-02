@@ -1,7 +1,7 @@
 package com.inmaytide.orbit.authorization.oauth2.authentication;
 
 import com.inmaytide.orbit.framework.security.ProblemDetailsAuthenticationEntryPoint;
-import com.inmaytide.orbit.framework.security.domain.SecurityErrorCode;
+import com.inmaytide.orbit.framework.security.configuration.SecurityErrorCode;
 import com.inmaytide.orbit.framework.security.domain.TenantStatusException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

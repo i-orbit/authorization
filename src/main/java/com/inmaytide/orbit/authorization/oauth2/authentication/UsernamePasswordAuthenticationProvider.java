@@ -3,12 +3,12 @@ package com.inmaytide.orbit.authorization.oauth2.authentication;
 import com.inmaytide.orbit.authorization.domain.User;
 import com.inmaytide.orbit.authorization.oauth2.service.RedisOAuth2AuthorizationService;
 import com.inmaytide.orbit.authorization.service.CaptchaService;
-import com.inmaytide.orbit.authorization.service.TenantStatusService;
+import com.inmaytide.orbit.authorization.service.impl.TenantStatusServiceImpl;
 import com.inmaytide.orbit.authorization.service.UserService;
 import com.inmaytide.orbit.framework.core.enums.ClientPlatform;
 import com.inmaytide.orbit.framework.core.enums.UserStatus;
 import com.inmaytide.orbit.framework.core.utils.CodecUtils;
-import com.inmaytide.orbit.framework.security.SecurityProperties;
+import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
 import jakarta.annotation.Nonnull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,7 +54,7 @@ public class UsernamePasswordAuthenticationProvider implements AuthenticationPro
 
     private final RedisOAuth2AuthorizationService authorizationService;
 
-    private final TenantStatusService tenantStatusService;
+    private final TenantStatusServiceImpl tenantStatusService;
 
     private final CaptchaService captchaService;
 
@@ -65,48 +65,59 @@ public class UsernamePasswordAuthenticationProvider implements AuthenticationPro
         if (StringUtils.isBlank(rawUsername)) {
             throw new BadCredentialsException("Username must not be empty");
         }
-        verifyCaptcha(token.getAdditionalParameters());
-        boolean withOutPassword = token.getUsername().endsWith(FLAG_LOGIN_WITHOUT_PASSWORD);
-        String username = withOutPassword ? Strings.CS.removeEnd(rawUsername, FLAG_LOGIN_WITHOUT_PASSWORD) : rawUsername;
-        String password = token.getPassword();
-        Optional<User> optionalUser = userService.getByUsername(username);
-        if (optionalUser.isEmpty()) {
-            log.debug("No user found with username/phone/employeeId/email, {username: {}}", username);
-            throw new UsernameNotFoundException("No user found with username/phone/employeeId/email");
-        }
-        User user = optionalUser.get();
-        if (withOutPassword) {
-            log.debug("Passwordless login detected, skipping password verification");
-        } else {
-            String decryptedPassword;
-            try {
-                decryptedPassword = CodecUtils.decrypt(password);
-            } catch (RuntimeException e) {
-                log.warn("Failed to decrypt login password, {username: {}}", username);
-                throw new BadCredentialsException("Invalid username or password");
+        String captchaId = verifyCaptcha(token.getAdditionalParameters());
+        try {
+            boolean withOutPassword = token.getUsername().endsWith(FLAG_LOGIN_WITHOUT_PASSWORD);
+            String username = withOutPassword ? Strings.CS.removeEnd(rawUsername, FLAG_LOGIN_WITHOUT_PASSWORD) : rawUsername;
+            String password = token.getPassword();
+            Optional<User> optionalUser = userService.getByUsername(username);
+            if (optionalUser.isEmpty()) {
+                log.debug("No user found with username/phone/employeeId/email, {username: {}}", username);
+                throw new UsernameNotFoundException("No user found with username/phone/employeeId/email");
             }
-            if (!passwordEncoder.matches(decryptedPassword, user.getPassword())) {
-                log.warn("The provided password does not match the user, {username: {}, password: PROTECTED)", username);
-                throw new BadCredentialsException("Invalid username or password");
+            User user = optionalUser.get();
+            if (withOutPassword) {
+                log.debug("Passwordless login detected, skipping password verification");
+            } else {
+                String decryptedPassword;
+                try {
+                    decryptedPassword = CodecUtils.decrypt(password);
+                } catch (RuntimeException e) {
+                    log.warn("Failed to decrypt login password, {username: {}}", username);
+                    throw new BadCredentialsException("Invalid username or password");
+                }
+                if (!passwordEncoder.matches(decryptedPassword, user.getPassword())) {
+                    log.warn("The provided password does not match the user, {username: {}, password: PROTECTED)", username);
+                    throw new BadCredentialsException("Invalid username or password");
+                }
             }
+
+            validateUserStatus(user);
+            tenantStatusService.ensureTenantAvailable(user);
+            validateConcurrentLogin(user, token.getAdditionalParameters());
+
+            Map<String, Object> additionalParameters = new HashMap<>(token.getAdditionalParameters());
+            additionalParameters.put(PARAMETER_NAME_TENANT_ID, user.getTenantId());
+
+            Authentication result = new UsernamePasswordAuthenticationToken(
+                    user.getId(),
+                    user.getPassword(),
+                    additionalParameters,
+                    userService.getAuthorities(user.getId())
+            );
+            invalidateCaptcha(captchaId);
+            return result;
+        } catch (SessionAuthenticationException e) {
+            // Keep the captcha challenge so the client can retry with forcedReplacement=true
+            // without asking the user to complete the slider again.
+            throw e;
+        } catch (RuntimeException e) {
+            invalidateCaptcha(captchaId);
+            throw e;
         }
-
-        validateUserStatus(user);
-        tenantStatusService.validateForLogin(user);
-        validateConcurrentLogin(user, token.getAdditionalParameters());
-
-        Map<String, Object> additionalParameters = new HashMap<>(token.getAdditionalParameters());
-        additionalParameters.put(PARAMETER_NAME_TENANT_ID, user.getTenantId());
-
-        return new UsernamePasswordAuthenticationToken(
-                user.getId(),
-                user.getPassword(),
-                additionalParameters,
-                userService.getAuthorities(user.getId())
-        );
     }
 
-    private void verifyCaptcha(Map<String, Object> additionalParameters) {
+    private String verifyCaptcha(Map<String, Object> additionalParameters) {
         String captchaId = additionalParameters.get(PARAMETER_NAME_CAPTCHA_ID) instanceof String value ? value : null;
         Integer captchaX = switch (additionalParameters.get(PARAMETER_NAME_CAPTCHA_X)) {
             case Number value -> value.intValue();
@@ -119,9 +130,18 @@ public class UsernamePasswordAuthenticationProvider implements AuthenticationPro
             }
             case null, default -> null;
         };
-        if (!captchaService.verify(captchaId, captchaX)) {
+        if (!captchaService.verify(captchaId, captchaX, false)) {
             log.debug("Captcha verification failed");
             throw new CaptchaVerificationException("Captcha verification failed");
+        }
+        return captchaId;
+    }
+
+    private void invalidateCaptcha(String captchaId) {
+        try {
+            captchaService.invalidate(captchaId);
+        } catch (RuntimeException e) {
+            log.warn("Failed to invalidate captcha, {captchaId: {}}", captchaId, e);
         }
     }
 

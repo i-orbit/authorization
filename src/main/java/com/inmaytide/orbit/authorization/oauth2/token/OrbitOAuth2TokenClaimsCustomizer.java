@@ -22,11 +22,11 @@ public class OrbitOAuth2TokenClaimsCustomizer implements OAuth2TokenCustomizer<O
     @Override
     public void customize(OAuth2TokenClaimsContext context) {
         Authentication principal = context.getPrincipal();
-        context.getClaims()
-                .claim(CLAIM_NAME_USERNAME, principal.getName())
-                .claim(CLAIM_NAME_AUTHORITIES, principal.getAuthorities().stream()
-                        .map(GrantedAuthority::getAuthority)
-                        .toList());
+        if (principal != null) {
+            context.getClaims()
+                    .claim(CLAIM_NAME_USERNAME, principal.getName())
+                    .claim(CLAIM_NAME_AUTHORITIES, principal.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList());
+        }
 
         OAuth2Authorization authorization = context.getAuthorization();
         if (authorization != null) {

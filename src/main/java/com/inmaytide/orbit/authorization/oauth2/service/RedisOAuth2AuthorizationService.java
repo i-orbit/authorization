@@ -23,17 +23,10 @@ import org.springframework.util.StringUtils;
 
 import java.security.Principal;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.inmaytide.orbit.authorization.oauth2.authentication.UsernamePasswordAuthenticationToken.PARAMETER_NAME_LOGIN_SESSION_TOKEN;
-import static com.inmaytide.orbit.authorization.oauth2.authentication.UsernamePasswordAuthenticationToken.PARAMETER_NAME_PLATFORM;
-import static com.inmaytide.orbit.authorization.oauth2.authentication.UsernamePasswordAuthenticationToken.PARAMETER_NAME_TENANT_ID;
+import static com.inmaytide.orbit.authorization.oauth2.authentication.UsernamePasswordAuthenticationToken.*;
 
 /**
  * 基于 Redis 的 OAuth2 授权服务实现。<br/>
@@ -62,8 +55,7 @@ public class RedisOAuth2AuthorizationService implements OAuth2AuthorizationServi
 
     private static final Duration DEFAULT_AUTHORIZATION_TTL = Duration.ofMinutes(30);
 
-    private static final Set<String> LOGIN_AUTHORIZATION_ATTRIBUTES = Set.of(
-            PARAMETER_NAME_PLATFORM, PARAMETER_NAME_TENANT_ID, PARAMETER_NAME_LOGIN_SESSION_TOKEN);
+    private static final Set<String> LOGIN_AUTHORIZATION_ATTRIBUTES = Set.of(PARAMETER_NAME_PLATFORM, PARAMETER_NAME_TENANT_ID, PARAMETER_NAME_LOGIN_SESSION_TOKEN);
 
     private final RedisTemplate<String, OAuth2Authorization> redisTemplate;
 
@@ -74,8 +66,7 @@ public class RedisOAuth2AuthorizationService implements OAuth2AuthorizationServi
     @Autowired
     public RedisOAuth2AuthorizationService(RedisConnectionFactory connectionFactory,
                                            LoginAuthenticationTokenService loginAuthenticationTokenService) {
-        this(createAuthorizationTemplate(connectionFactory), createIndexTemplate(connectionFactory),
-                loginAuthenticationTokenService);
+        this(createAuthorizationTemplate(connectionFactory), createIndexTemplate(connectionFactory), loginAuthenticationTokenService);
     }
 
     RedisOAuth2AuthorizationService(RedisTemplate<String, OAuth2Authorization> redisTemplate,
@@ -223,7 +214,7 @@ public class RedisOAuth2AuthorizationService implements OAuth2AuthorizationServi
     private void indexToken(OAuth2Authorization authorization,
                             OAuth2Authorization.Token<?> token,
                             Duration ttl) {
-        if (token == null || token.getToken() == null) {
+        if (token == null) {
             return;
         }
         String tokenValue = token.getToken().getTokenValue();
@@ -273,7 +264,7 @@ public class RedisOAuth2AuthorizationService implements OAuth2AuthorizationServi
     }
 
     private void addTokenKey(List<String> keys, OAuth2Authorization.Token<?> token) {
-        if (token == null || token.getToken() == null) {
+        if (token == null) {
             return;
         }
         String tokenValue = token.getToken().getTokenValue();
@@ -315,8 +306,8 @@ public class RedisOAuth2AuthorizationService implements OAuth2AuthorizationServi
     }
 
     private static boolean matchesPrincipalNameAndPlatform(OAuth2Authorization authorization,
-                                                            String principalName,
-                                                            ClientPlatform platform) {
+                                                           String principalName,
+                                                           ClientPlatform platform) {
         if (!Objects.equals(principalName, authorization.getPrincipalName())) {
             return false;
         }

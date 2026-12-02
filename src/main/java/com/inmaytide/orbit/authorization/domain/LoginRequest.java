@@ -28,7 +28,6 @@ public class LoginRequest implements Serializable {
 
     private ClientPlatform platform;
 
-    @JsonAlias({"forceReplacement", "forceReplacemnt"})
     private boolean forcedReplacement = false;
 
     private String captchaId;
