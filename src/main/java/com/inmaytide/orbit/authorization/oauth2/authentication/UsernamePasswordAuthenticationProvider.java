@@ -3,7 +3,7 @@ package com.inmaytide.orbit.authorization.oauth2.authentication;
 import com.inmaytide.orbit.authorization.domain.User;
 import com.inmaytide.orbit.authorization.oauth2.service.RedisOAuth2AuthorizationService;
 import com.inmaytide.orbit.authorization.service.CaptchaService;
-import com.inmaytide.orbit.authorization.service.impl.TenantStatusServiceImpl;
+import com.inmaytide.orbit.authorization.service.TenantStatusService;
 import com.inmaytide.orbit.authorization.service.UserService;
 import com.inmaytide.orbit.framework.core.enums.ClientPlatform;
 import com.inmaytide.orbit.framework.core.enums.UserStatus;
@@ -28,11 +28,7 @@ import org.springframework.security.web.authentication.session.SessionAuthentica
 
 import java.util.*;
 
-import static com.inmaytide.orbit.authorization.oauth2.authentication.UsernamePasswordAuthenticationToken.PARAMETER_NAME_CAPTCHA_ID;
-import static com.inmaytide.orbit.authorization.oauth2.authentication.UsernamePasswordAuthenticationToken.PARAMETER_NAME_CAPTCHA_X;
-import static com.inmaytide.orbit.authorization.oauth2.authentication.UsernamePasswordAuthenticationToken.PARAMETER_NAME_FORCED_REPLACEMENT;
-import static com.inmaytide.orbit.authorization.oauth2.authentication.UsernamePasswordAuthenticationToken.PARAMETER_NAME_PLATFORM;
-import static com.inmaytide.orbit.authorization.oauth2.authentication.UsernamePasswordAuthenticationToken.PARAMETER_NAME_TENANT_ID;
+import static com.inmaytide.orbit.authorization.oauth2.authentication.UsernamePasswordAuthenticationToken.*;
 
 /**
  * @author inmaytide
@@ -54,7 +50,7 @@ public class UsernamePasswordAuthenticationProvider implements AuthenticationPro
 
     private final RedisOAuth2AuthorizationService authorizationService;
 
-    private final TenantStatusServiceImpl tenantStatusService;
+    private final TenantStatusService tenantStatusService;
 
     private final CaptchaService captchaService;
 
