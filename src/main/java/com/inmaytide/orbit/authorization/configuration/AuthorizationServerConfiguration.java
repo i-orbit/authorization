@@ -8,9 +8,9 @@ import com.inmaytide.orbit.authorization.oauth2.service.LoginAuthenticationToken
 import com.inmaytide.orbit.authorization.oauth2.service.RedisOAuth2AuthorizationService;
 import com.inmaytide.orbit.authorization.oauth2.token.OrbitOAuth2TokenClaimsCustomizer;
 import com.inmaytide.orbit.authorization.service.CaptchaService;
+import com.inmaytide.orbit.authorization.service.TenantStatusService;
 import com.inmaytide.orbit.authorization.service.UserActivityService;
 import com.inmaytide.orbit.authorization.service.UserService;
-import com.inmaytide.orbit.authorization.service.impl.TenantStatusServiceImpl;
 import com.inmaytide.orbit.framework.security.ProblemDetailsAccessDeniedHandler;
 import com.inmaytide.orbit.framework.security.ProblemDetailsAuthenticationEntryPoint;
 import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
@@ -90,7 +90,7 @@ public class AuthorizationServerConfiguration {
                                                        PasswordEncoder passwordEncoder,
                                                        SecurityProperties properties,
                                                        RedisOAuth2AuthorizationService authorizationService,
-                                                       TenantStatusServiceImpl tenantStatusService,
+                                                       TenantStatusService tenantStatusService,
                                                        CaptchaService captchaService) {
         UsernamePasswordAuthenticationProvider provider = new UsernamePasswordAuthenticationProvider(
                 userService, passwordEncoder, properties, authorizationService, tenantStatusService, captchaService);
@@ -108,7 +108,7 @@ public class AuthorizationServerConfiguration {
                                                                       LoginAuthenticationTokenService tokenService,
                                                                       SecurityContextRepository securityContextRepository,
                                                                       UserActivityService userActivityService,
-                                                                      TenantStatusServiceImpl tenantStatusService,
+                                                                      TenantStatusService tenantStatusService,
                                                                       ObjectMapper objectMapper) {
         final OAuth2AuthorizationServerConfigurer authorizationServerConfigurer = new OAuth2AuthorizationServerConfigurer();
         final ProblemDetailsAuthenticationEntryPoint authenticationErrorHandler = new ProblemDetailsAuthenticationEntryPoint(objectMapper);

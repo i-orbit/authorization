@@ -1,6 +1,6 @@
 package com.inmaytide.orbit.authorization.oauth2.authentication;
 
-import com.inmaytide.orbit.authorization.service.impl.TenantStatusServiceImpl;
+import com.inmaytide.orbit.authorization.service.TenantStatusService;
 import com.inmaytide.orbit.authorization.service.UserActivityService;
 import com.inmaytide.orbit.framework.core.utils.HttpUtils;
 import jakarta.servlet.ServletException;
@@ -28,7 +28,7 @@ public class CustomizedOAuth2TokenIntrospectionAuthenticationSuccessHandler impl
 
     private final UserActivityService userActivityService;
 
-    private final TenantStatusServiceImpl tenantStatusService;
+    private final TenantStatusService tenantStatusService;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
