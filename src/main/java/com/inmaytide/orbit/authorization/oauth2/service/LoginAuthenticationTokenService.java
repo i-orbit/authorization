@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.serializer.JdkSerializationRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.security.core.Authentication;
@@ -30,19 +31,27 @@ public class LoginAuthenticationTokenService {
 
     private static final String REDIS_KEY_PREFIX = "orbit:authentication:";
 
+    private static final String REPLACED_KEY_PREFIX = "orbit:authentication:replaced:";
+
     private static final StringKeyGenerator TOKEN_GENERATOR = new Base64StringKeyGenerator(Base64.getUrlEncoder().withoutPadding(), 32);
 
     private final RedisTemplate<String, Authentication> redisTemplate;
+
+    private final StringRedisTemplate markerRedisTemplate;
 
     private final Duration validity;
 
     @Autowired
     public LoginAuthenticationTokenService(RedisConnectionFactory connectionFactory, SecurityProperties properties) {
-        this(createRedisTemplate(connectionFactory), Duration.ofSeconds(Math.max(1, properties.getAuthorization().getSessionIdleTimeoutSeconds())));
+        this(createRedisTemplate(connectionFactory), createMarkerRedisTemplate(connectionFactory),
+                Duration.ofSeconds(Math.max(1, properties.getAuthorization().getSessionIdleTimeoutSeconds())));
     }
 
-    LoginAuthenticationTokenService(RedisTemplate<String, Authentication> redisTemplate, Duration validity) {
+    LoginAuthenticationTokenService(RedisTemplate<String, Authentication> redisTemplate,
+                                    StringRedisTemplate markerRedisTemplate,
+                                    Duration validity) {
         this.redisTemplate = redisTemplate;
+        this.markerRedisTemplate = markerRedisTemplate;
         this.validity = validity;
     }
 
@@ -71,8 +80,25 @@ public class LoginAuthenticationTokenService {
         redisTemplate.delete(buildCacheKey(token));
     }
 
+    /**
+     * 标记登录会话已被其他位置的登录替换，供旧会话下次访问授权端点时识别并提示。
+     */
+    public void markReplaced(@Nonnull String token) {
+        Assert.hasText(token, "token cannot be empty");
+        markerRedisTemplate.opsForValue().set(buildReplacedKey(token), "1", validity);
+    }
+
+    public boolean isReplaced(@Nonnull String token) {
+        Assert.hasText(token, "token cannot be empty");
+        return Boolean.TRUE.equals(markerRedisTemplate.hasKey(buildReplacedKey(token)));
+    }
+
     private static String buildCacheKey(String token) {
         return REDIS_KEY_PREFIX + token;
+    }
+
+    private static String buildReplacedKey(String token) {
+        return REPLACED_KEY_PREFIX + token;
     }
 
     private static RedisTemplate<String, Authentication> createRedisTemplate(RedisConnectionFactory connectionFactory) {
@@ -80,6 +106,13 @@ public class LoginAuthenticationTokenService {
         template.setConnectionFactory(connectionFactory);
         template.setKeySerializer(StringRedisSerializer.UTF_8);
         template.setValueSerializer(new JdkSerializationRedisSerializer());
+        template.afterPropertiesSet();
+        return template;
+    }
+
+    private static StringRedisTemplate createMarkerRedisTemplate(RedisConnectionFactory connectionFactory) {
+        StringRedisTemplate template = new StringRedisTemplate();
+        template.setConnectionFactory(connectionFactory);
         template.afterPropertiesSet();
         return template;
     }

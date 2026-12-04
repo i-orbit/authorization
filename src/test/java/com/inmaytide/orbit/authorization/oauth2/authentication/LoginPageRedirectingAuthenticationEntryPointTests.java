@@ -31,6 +31,17 @@ class LoginPageRedirectingAuthenticationEntryPointTests {
     }
 
     @Test
+    void addsReasonWhenLoginSessionWasReplaced() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/authorize");
+        request.setAttribute(LoginAuthenticationTokenFilter.LOGIN_SESSION_REPLACED_ATTRIBUTE, Boolean.TRUE);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        entryPoint.commence(request, response, new InsufficientAuthenticationException("unauthorized"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo("/login?reason=session_replaced");
+    }
+
+    @Test
     void delegatesNonAuthorizationEndpointRequests() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/oauth2/introspect");
         MockHttpServletResponse response = new MockHttpServletResponse();

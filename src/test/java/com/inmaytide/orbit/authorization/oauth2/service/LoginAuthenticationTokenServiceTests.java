@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.security.core.Authentication;
 
@@ -27,6 +28,8 @@ class LoginAuthenticationTokenServiceTests {
 
     private ValueOperations<String, Authentication> values;
 
+    private StringRedisTemplate markerRedisTemplate;
+
     private LoginAuthenticationTokenService tokenService;
 
     @BeforeEach
@@ -35,7 +38,8 @@ class LoginAuthenticationTokenServiceTests {
         redisTemplate = mock(RedisTemplate.class);
         values = mock(ValueOperations.class);
         when(redisTemplate.opsForValue()).thenReturn(values);
-        tokenService = new LoginAuthenticationTokenService(redisTemplate, VALIDITY);
+        markerRedisTemplate = mock(StringRedisTemplate.class);
+        tokenService = new LoginAuthenticationTokenService(redisTemplate, markerRedisTemplate, VALIDITY);
     }
 
     @Test
@@ -57,6 +61,18 @@ class LoginAuthenticationTokenServiceTests {
         when(values.get("orbit:authentication:login-token")).thenReturn(authentication);
 
         assertThat(tokenService.find("login-token")).isSameAs(authentication);
+    }
+
+    @Test
+    void reportsReplacedLoginSession() {
+        when(markerRedisTemplate.hasKey("orbit:authentication:replaced:login-token")).thenReturn(true);
+
+        assertThat(tokenService.isReplaced("login-token")).isTrue();
+    }
+
+    @Test
+    void reportsLoginSessionNotReplacedByDefault() {
+        assertThat(tokenService.isReplaced("login-token")).isFalse();
     }
 
     private static Authentication authentication() {

@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
 
@@ -18,6 +19,8 @@ import java.io.IOException;
 public class LoginPageRedirectingAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     private static final String AUTHORIZATION_ENDPOINT_SUFFIX = "/oauth2/authorize";
+
+    private static final String SESSION_REPLACED_REASON = "session_replaced";
 
     private final String loginPageUri;
 
@@ -32,10 +35,20 @@ public class LoginPageRedirectingAuthenticationEntryPoint implements Authenticat
     public void commence(@Nonnull HttpServletRequest request, @Nonnull HttpServletResponse response,
                          @Nonnull AuthenticationException exception) throws IOException, ServletException {
         if (isAuthorizationEndpointRequest(request)) {
-            response.sendRedirect(loginPageUri);
+            response.sendRedirect(resolveLoginPageUri(request));
             return;
         }
         delegate.commence(request, response, exception);
+    }
+
+    private String resolveLoginPageUri(HttpServletRequest request) {
+        if (!Boolean.TRUE.equals(request.getAttribute(LoginAuthenticationTokenFilter.LOGIN_SESSION_REPLACED_ATTRIBUTE))) {
+            return loginPageUri;
+        }
+        return UriComponentsBuilder.fromUriString(loginPageUri)
+                .replaceQueryParam("reason", SESSION_REPLACED_REASON)
+                .build()
+                .toUriString();
     }
 
     private static boolean isAuthorizationEndpointRequest(HttpServletRequest request) {

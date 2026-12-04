@@ -28,6 +28,12 @@ import java.io.IOException;
 @Slf4j
 public class LoginAuthenticationTokenFilter extends OncePerRequestFilter {
 
+    /**
+     * 标记本次请求携带的登录会话已被其他位置的登录替换。
+     */
+    public static final String LOGIN_SESSION_REPLACED_ATTRIBUTE =
+            LoginAuthenticationTokenFilter.class.getName() + ".loginSessionReplaced";
+
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final LoginAuthenticationTokenService tokenService;
@@ -54,6 +60,9 @@ public class LoginAuthenticationTokenFilter extends OncePerRequestFilter {
                 }
                 log.debug("Login authentication token applied to the request SecurityContext");
             } else {
+                if (cookieToken != null && tokenService.isReplaced(cookieToken)) {
+                    request.setAttribute(LOGIN_SESSION_REPLACED_ATTRIBUTE, Boolean.TRUE);
+                }
                 log.debug("Login authentication token is invalid or expired");
             }
         }
