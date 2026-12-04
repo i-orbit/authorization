@@ -148,7 +148,7 @@ class ProblemDetailsAuthenticationEntryPointTests {
                 Arguments.of(new OAuth2AuthenticationException("invalid_request"),
                         SecurityErrorCode.OAUTH2_AUTHENTICATION_ERROR),
                 Arguments.of(new InvalidBearerTokenException("invalid_token"),
-                        SecurityErrorCode.OAUTH2_AUTHENTICATION_ERROR),
+                        SecurityErrorCode.AUTHENTICATION_REQUIRED),
                 Arguments.of(new RememberMeAuthenticationException("failed"),
                         SecurityErrorCode.AUTHENTICATION_FAILED),
                 Arguments.of(new NonceExpiredException("expired"), SecurityErrorCode.AUTHENTICATION_FAILED),

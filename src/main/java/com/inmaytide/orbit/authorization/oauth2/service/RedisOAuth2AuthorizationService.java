@@ -156,6 +156,10 @@ public class RedisOAuth2AuthorizationService implements OAuth2AuthorizationServi
     public void removeAndInvalidateSession(@Nonnull OAuth2Authorization authorization) {
         Object value = authorization.getAttribute(PARAMETER_NAME_LOGIN_SESSION_TOKEN);
         if (value instanceof String sessionToken && !sessionToken.isBlank()) {
+            // 先留下替换标记，旧会话再次访问授权端点时可以提示“已在其他位置登录”
+            if (loginAuthenticationTokenService != null) {
+                loginAuthenticationTokenService.markReplaced(sessionToken);
+            }
             removeBySessionToken(sessionToken);
             if (loginAuthenticationTokenService != null) {
                 loginAuthenticationTokenService.remove(sessionToken);
