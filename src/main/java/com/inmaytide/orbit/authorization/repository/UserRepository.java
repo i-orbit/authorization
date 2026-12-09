@@ -28,7 +28,11 @@ public interface UserRepository extends JpaRepository<User, String>, JpaSpecific
             select distinct r.code
             from iam.t_user_role ur
             join iam.t_role r on r.id = ur.role_id
+            join iam.t_user u on u.id = ur.user_id
             where ur.user_id = :userId
+              and (u.tenant_id = r.tenant_id
+                or (r.tenant_id is null and r.code = 'TENANT_ADMIN' and u.tenant_id is not null)
+                or (r.tenant_id is null and r.code <> 'TENANT_ADMIN' and u.tenant_id is null))
               and r.status = 1
               and r.deleted = 0
             """, nativeQuery = true)
@@ -40,7 +44,9 @@ public interface UserRepository extends JpaRepository<User, String>, JpaSpecific
             join iam.t_role r on r.id = ur.role_id
             join iam.t_role_permission rp on rp.role_id = r.id
             join iam.t_permission p on p.id = rp.permission_id
+            join iam.t_user u on u.id = ur.user_id
             where ur.user_id = :userId
+              and (u.tenant_id = r.tenant_id or (u.tenant_id is null and r.tenant_id is null))
               and r.status = 1
               and r.deleted = 0
               and p.status = 1
