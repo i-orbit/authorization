@@ -35,8 +35,6 @@ public class Tenant implements Serializable {
 
     private String edition;
 
-    private String modules;
-
     private Instant expiredAt;
 
     private Integer maxUsers;
