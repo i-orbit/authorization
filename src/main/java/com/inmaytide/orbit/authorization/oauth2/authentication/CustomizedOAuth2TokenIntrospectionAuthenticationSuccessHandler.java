@@ -2,6 +2,9 @@ package com.inmaytide.orbit.authorization.oauth2.authentication;
 
 import com.inmaytide.orbit.authorization.service.TenantStatusService;
 import com.inmaytide.orbit.authorization.service.UserActivityService;
+import com.inmaytide.orbit.authorization.service.UserService;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.util.StringUtils;
 import com.inmaytide.orbit.framework.core.utils.HttpUtils;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +33,8 @@ public class CustomizedOAuth2TokenIntrospectionAuthenticationSuccessHandler impl
 
     private final TenantStatusService tenantStatusService;
 
+    private final UserService userService;
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
         OAuth2TokenIntrospectionAuthenticationToken tokenIntrospectionAuthentication = (OAuth2TokenIntrospectionAuthenticationToken) authentication;
@@ -44,10 +49,18 @@ public class CustomizedOAuth2TokenIntrospectionAuthenticationSuccessHandler impl
     }
 
     private OAuth2TokenIntrospection resolveTokenClaims(OAuth2TokenIntrospection tokenClaims) {
-        if (tokenClaims.isActive() && !tenantStatusService.isActive(tokenClaims.getClaimAsString("tenantId"))) {
+        if (!tokenClaims.isActive()) return tokenClaims;
+        String tenantId = tokenClaims.getClaimAsString("tenantId");
+        if (!tenantStatusService.isActive(tenantId)) {
             return OAuth2TokenIntrospection.builder(false).build();
         }
-        return tokenClaims;
+        if (!StringUtils.hasText(tenantId)) return tokenClaims;
+        return userService.getActiveTenantAuthorities(tokenClaims.getUsername(), tenantId)
+                .map(authorities -> OAuth2TokenIntrospection.builder(true).claims(claims -> {
+                    claims.putAll(tokenClaims.getClaims());
+                    claims.put("authorities", authorities.stream().map(GrantedAuthority::getAuthority).toList());
+                }).build())
+                .orElseGet(() -> OAuth2TokenIntrospection.builder(false).build());
     }
 
 }

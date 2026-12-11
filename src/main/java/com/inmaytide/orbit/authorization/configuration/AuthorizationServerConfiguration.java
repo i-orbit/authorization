@@ -109,6 +109,7 @@ public class AuthorizationServerConfiguration {
                                                                       SecurityContextRepository securityContextRepository,
                                                                       UserActivityService userActivityService,
                                                                       TenantStatusService tenantStatusService,
+                                                                      UserService userService,
                                                                       ObjectMapper objectMapper) {
         final OAuth2AuthorizationServerConfigurer authorizationServerConfigurer = new OAuth2AuthorizationServerConfigurer();
         final ProblemDetailsAuthenticationEntryPoint authenticationErrorHandler = new ProblemDetailsAuthenticationEntryPoint(objectMapper);
@@ -116,7 +117,7 @@ public class AuthorizationServerConfiguration {
         http.with(authorizationServerConfigurer, c -> {
             c.clientAuthentication(endpoint -> endpoint.errorResponseHandler(authenticationErrorHandler));
             c.tokenEndpoint(endpoint -> endpoint.errorResponseHandler(authenticationErrorHandler));
-            c.tokenIntrospectionEndpoint(endpoint -> endpoint.introspectionResponseHandler(new CustomizedOAuth2TokenIntrospectionAuthenticationSuccessHandler(userActivityService, tenantStatusService)));
+            c.tokenIntrospectionEndpoint(endpoint -> endpoint.introspectionResponseHandler(new CustomizedOAuth2TokenIntrospectionAuthenticationSuccessHandler(userActivityService, tenantStatusService, userService)));
         });
         http.securityMatcher(authorizationServerConfigurer.getEndpointsMatcher());
         http.authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated());

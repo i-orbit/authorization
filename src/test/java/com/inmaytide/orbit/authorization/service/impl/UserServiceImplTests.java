@@ -3,6 +3,7 @@ package com.inmaytide.orbit.authorization.service.impl;
 import com.inmaytide.orbit.authorization.domain.User;
 import com.inmaytide.orbit.authorization.repository.UserRepository;
 import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
+import com.inmaytide.orbit.framework.core.enums.UserStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -42,6 +43,22 @@ class UserServiceImplTests {
         assertThat(authorities)
                 .extracting(GrantedAuthority::getAuthority)
                 .containsExactly("ROLE_SUPER_ADMIN", "ROLE_TENANT_ADMIN", "user:read", "user:write");
+    }
+
+    @Test
+    void rejectsUnavailableOrMismatchedTenantAccounts() {
+        User user = new User();
+        user.setId(USER_ID);
+        user.setTenantId("tenant-a");
+        user.setStatus(UserStatus.DISABLED);
+        when(repository.findById(USER_ID)).thenReturn(Optional.of(user));
+        UserServiceImpl service = new UserServiceImpl(repository, new SecurityProperties());
+
+        assertThat(service.getActiveTenantAuthorities(USER_ID, "tenant-a")).isEmpty();
+        user.setStatus(UserStatus.NORMAL);
+        assertThat(service.getActiveTenantAuthorities(USER_ID, "tenant-b")).isEmpty();
+        user.setDeleted(1);
+        assertThat(service.getActiveTenantAuthorities(USER_ID, "tenant-a")).isEmpty();
     }
 
     @Test

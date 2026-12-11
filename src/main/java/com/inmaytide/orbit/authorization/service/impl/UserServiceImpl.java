@@ -4,6 +4,7 @@ import com.inmaytide.orbit.authorization.domain.User;
 import com.inmaytide.orbit.authorization.repository.UserRepository;
 import com.inmaytide.orbit.authorization.service.UserService;
 import com.inmaytide.orbit.framework.security.configuration.SecurityProperties;
+import com.inmaytide.orbit.framework.core.enums.UserStatus;
 import com.inmaytide.orbit.framework.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -42,10 +43,27 @@ public class UserServiceImpl implements UserService {
         if (StringUtils.isBlank(userId)) {
             return List.of();
         }
-        User user = repository.findById(userId).orElse(null);
-        if (user == null) {
-            return List.of();
-        }
+        return repository.findById(userId).filter(UserServiceImpl::isAvailable)
+                .map(this::loadAuthorities).orElseGet(List::of);
+    }
+
+    @Override
+    public Optional<List<GrantedAuthority>> getActiveTenantAuthorities(String userId, String tenantId) {
+        if (StringUtils.isAnyBlank(userId, tenantId)) return Optional.empty();
+        return repository.findById(userId)
+                .filter(user -> isAvailable(user) && user.getStatus() != null && tenantId.equals(user.getTenantId()))
+                .map(this::loadAuthorities);
+    }
+
+    /** Checks whether the supplied user has not been deleted or disabled. */
+    private static boolean isAvailable(User user) {
+        return Integer.valueOf(0).equals(user.getDeleted())
+                && user.getStatus() != UserStatus.DISABLED && user.getStatus() != UserStatus.LOCKED;
+    }
+
+    /** Resolves the supplied account's current role and permission authorities. */
+    private List<GrantedAuthority> loadAuthorities(User user) {
+        String userId = user.getId();
         Stream<String> roles = repository.findRoleCodesByUserId(userId).stream()
                 .filter(StringUtils::isNotBlank)
                 .map(UserServiceImpl::asRoleAuthority);

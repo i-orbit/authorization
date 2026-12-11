@@ -16,4 +16,7 @@ public interface UserService {
 
     List<GrantedAuthority> getAuthorities(String userId);
 
+    /** Returns current authorities for an active account matching the token's tenant. */
+    Optional<List<GrantedAuthority>> getActiveTenantAuthorities(String userId, String tenantId);
+
 }
