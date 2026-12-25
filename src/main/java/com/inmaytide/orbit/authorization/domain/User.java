@@ -30,8 +30,11 @@ public class User implements Serializable {
 
     private String username;
 
+    private boolean passwordChangeRequired;
+
     private String phone;
 
+    @lombok.ToString.Exclude
     private String password;
 
     private UserStatus status;

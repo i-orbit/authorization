@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -90,7 +91,35 @@ public class UsernamePasswordAuthenticationProvider implements AuthenticationPro
 
             validateUserStatus(user);
             tenantStatusService.ensureTenantAvailable(user);
+            String replacement = null;
+            if (user.isPasswordChangeRequired()) {
+                if (withOutPassword) {
+                    throw new BadCredentialsException("Password verification required");
+                }
+                if (StringUtils.isBlank(token.getNewPassword())) {
+                    throw new CredentialsExpiredException("Password change required");
+                }
+                String next;
+                try {
+                    next = CodecUtils.decrypt(token.getNewPassword());
+                } catch (RuntimeException e) {
+                    throw new BadCredentialsException("Invalid password");
+                }
+                if (StringUtils.isBlank(next) || next.length() < 8
+                        || next.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72
+                        || passwordEncoder.matches(next, user.getPassword())) {
+                    throw new CredentialsExpiredException("Choose a different password");
+                }
+                replacement = passwordEncoder.encode(next);
+            }
             validateConcurrentLogin(user, token.getAdditionalParameters());
+            if (replacement != null) {
+                if (!userService.initializePassword(user, replacement)) {
+                    throw new BadCredentialsException("Temporary credentials changed");
+                }
+                user.setPassword(replacement);
+                user.setPasswordChangeRequired(false);
+            }
 
             Map<String, Object> additionalParameters = new HashMap<>(token.getAdditionalParameters());
             additionalParameters.put(PARAMETER_NAME_TENANT_ID, user.getTenantId());
@@ -103,8 +132,8 @@ public class UsernamePasswordAuthenticationProvider implements AuthenticationPro
             );
             invalidateCaptcha(captchaId);
             return result;
-        } catch (SessionAuthenticationException e) {
-            // Keep the captcha challenge so the client can retry with forcedReplacement=true
+        } catch (SessionAuthenticationException | CredentialsExpiredException e) {
+            // Keep the captcha challenge for the next login step
             // without asking the user to complete the slider again.
             throw e;
         } catch (RuntimeException e) {

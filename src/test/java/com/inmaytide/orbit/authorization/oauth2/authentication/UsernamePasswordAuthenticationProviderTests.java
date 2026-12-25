@@ -191,12 +191,51 @@ class UsernamePasswordAuthenticationProviderTests {
         );
     }
 
+    /** Rejects a reused temporary password before any account update. */
+    @Test
+    void rejectsUnchangedPassword() {
+        user.setPasswordChangeRequired(true);
+        when(passwordEncoder.matches("temporary", PASSWORD_HASH)).thenReturn(true);
+        assertThatThrownBy(() -> provider.authenticate(loginToken(false, "temporary")))
+                .isInstanceOf(org.springframework.security.authentication.CredentialsExpiredException.class);
+        verify(userService, never()).getAuthorities(USER_ID);
+    }
+
+    /** Rejects stale initialization when another reset has already changed the hash. */
+    @Test
+    void rejectsConcurrentReset() {
+        user.setPasswordChangeRequired(true);
+        when(passwordEncoder.encode("replacement")).thenReturn("hash");
+        assertThatThrownBy(() -> provider.authenticate(loginToken(false, "replacement")))
+                .isInstanceOf(BadCredentialsException.class);
+        verify(userService, never()).getAuthorities(USER_ID);
+    }
+
+    /** Verifies that no session is issued until the temporary password has been replaced. */
+    @Test
+    void requiresInitialization() {
+        user.setPasswordChangeRequired(true);
+        assertThatThrownBy(() -> provider.authenticate(loginToken(false)))
+                .isInstanceOf(org.springframework.security.authentication.CredentialsExpiredException.class);
+        verify(userService, never()).getAuthorities(USER_ID);
+        when(passwordEncoder.encode("replacement")).thenReturn("hash");
+        when(userService.initializePassword(user, "hash")).thenReturn(true);
+        assertThat(provider.authenticate(loginToken(false, "replacement")).isAuthenticated()).isTrue();
+        assertThat(user.isPasswordChangeRequired()).isFalse();
+    }
+
     private UsernamePasswordAuthenticationToken loginToken(boolean forceReplacement) {
+        return loginToken(forceReplacement, null);
+    }
+
+    /** Returns the requested login attempt with an optional replacement password. */
+    private UsernamePasswordAuthenticationToken loginToken(boolean forceReplacement, String replacement) {
         LoginRequest request = new LoginRequest();
         request.setUsername("alice");
         request.setPassword(CodecUtils.encrypt("secret"));
         request.setPlatform(ClientPlatform.WEB);
         request.setForcedReplacement(forceReplacement);
+        if (replacement != null) request.setNewPassword(CodecUtils.encrypt(replacement));
         return new UsernamePasswordAuthenticationToken(request);
     }
 

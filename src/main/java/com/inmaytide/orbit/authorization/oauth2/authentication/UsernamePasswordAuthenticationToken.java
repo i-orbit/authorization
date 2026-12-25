@@ -39,12 +39,15 @@ public class UsernamePasswordAuthenticationToken extends AbstractAuthenticationT
 
     private String password;
 
+    private transient String newPassword;
+
     private final Map<String, Object> additionalParameters;
 
     public UsernamePasswordAuthenticationToken(LoginRequest body) {
         super(Collections.emptyList());
         this.username = body.getUsername();
         this.password = body.getPassword();
+        this.newPassword = body.getNewPassword();
         this.additionalParameters = new HashMap<>();
         this.additionalParameters.put(PARAMETER_NAME_PLATFORM, body.getPlatform() == null ? null : body.getPlatform().name());
         this.additionalParameters.put(PARAMETER_NAME_FORCED_REPLACEMENT, body.isForcedReplacement());
@@ -75,5 +78,6 @@ public class UsernamePasswordAuthenticationToken extends AbstractAuthenticationT
     public void eraseCredentials() {
         super.eraseCredentials();
         this.password = null;
+        this.newPassword = null;
     }
 }

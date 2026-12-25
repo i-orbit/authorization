@@ -31,6 +31,11 @@ public class UserServiceImpl implements UserService {
     private final SecurityProperties properties;
 
     @Override
+    public boolean initializePassword(User user, String replacement) {
+        return repository.initializePassword(user.getId(), user.getStatus().getValue(), user.getPassword(), replacement) == 1;
+    }
+
+    @Override
     public Optional<User> getByUsername(String username) {
         if (StringUtils.isBlank(username)) {
             return Optional.empty();
@@ -57,7 +62,7 @@ public class UserServiceImpl implements UserService {
 
     /** Checks whether the supplied user has not been deleted or disabled. */
     private static boolean isAvailable(User user) {
-        return Integer.valueOf(0).equals(user.getDeleted())
+        return !user.isPasswordChangeRequired() && Integer.valueOf(0).equals(user.getDeleted())
                 && user.getStatus() != UserStatus.DISABLED && user.getStatus() != UserStatus.LOCKED;
     }
 

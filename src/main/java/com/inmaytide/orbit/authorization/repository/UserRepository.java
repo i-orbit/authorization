@@ -18,6 +18,18 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, String>, JpaSpecificationExecutor<User> {
 
+    /** Returns one only if the verified temporary hash is still current for this active account. */
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @Query(value = """
+            UPDATE iam.t_user SET password = :replacement, password_change_required = false,
+                version = version + 1, updated_at = CURRENT_TIMESTAMP, updated_by = :id
+            WHERE id = :id AND deleted = 0 AND status = :status
+              AND password_change_required = true AND BINARY password = :previous
+            """, nativeQuery = true)
+    int initializePassword(@Param("id") String id, @Param("status") int status,
+                           @Param("previous") String previous, @Param("replacement") String replacement);
+
     @Query("select u.id from User u where u.deleted = 0 and (u.employeeNumber = :username or u.username = :username or u.phone = :username or u.email = :username)")
     Optional<String> findIdByUsername(@Param("username") String username);
 

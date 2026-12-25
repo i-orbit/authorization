@@ -16,6 +16,7 @@ class LoginRequestTests {
                   "username": "alice",
                   "password": "secret",
                   "platform": "WEB",
+                  "newPassword": "replacement",
                   "forcedReplacement": 1
                 }
                 """, LoginRequest.class);
@@ -28,6 +29,8 @@ class LoginRequestTests {
                 }
                 """, LoginRequest.class);
 
+        assertThat(legacyJson.getNewPassword()).isEqualTo("replacement");
+        assertThat(legacyJson.toString()).doesNotContain("secret", "replacement");
         assertThat(legacyJson.isForcedReplacement()).isTrue();
         assertThat(typoJson.isForcedReplacement()).isTrue();
     }

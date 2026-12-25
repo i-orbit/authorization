@@ -24,10 +24,15 @@ public class LoginRequest implements Serializable {
 
     private String username;
 
+    @lombok.ToString.Exclude
     private String password;
+
+    @lombok.ToString.Exclude
+    private String newPassword;
 
     private ClientPlatform platform;
 
+    @JsonAlias({"forceReplacement", "forceReplacemnt"})
     private boolean forcedReplacement = false;
 
     private String captchaId;
@@ -44,6 +49,7 @@ public class LoginRequest implements Serializable {
             LoginRequest inst = new LoginRequest();
             inst.setUsername(request.getParameter("username"));
             inst.setPassword(request.getParameter("password"));
+            inst.setNewPassword(request.getParameter("newPassword"));
             String platform = request.getParameter("platform");
             if (StringUtils.isNotBlank(platform)) {
                 inst.setPlatform(ClientPlatform.valueOf(platform));

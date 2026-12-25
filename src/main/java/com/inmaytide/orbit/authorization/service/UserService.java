@@ -12,6 +12,9 @@ import java.util.Optional;
  */
 public interface UserService {
 
+    /** Returns whether the verified user's temporary hash was replaced with the supplied hash. */
+    boolean initializePassword(User user, String replacement);
+
     Optional<User> getByUsername(String username);
 
     List<GrantedAuthority> getAuthorities(String userId);
